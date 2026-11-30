@@ -67,6 +67,11 @@ TEST_F(RosTransport, LateSubscriberReceivesTheRetainedSnapshot)
 {
   shm_transport::ShmPublisher<> publisher(*publisher_node, "/shm_test/late", publisher_options());
   const auto descriptor = publisher.publish(std::vector<std::uint8_t>{0, 127, 128, 255});
+  EXPECT_TRUE(publisher.is_open());
+  EXPECT_EQ(publisher.shm_name(), descriptor.shm_name);
+  EXPECT_EQ(publisher.slot_count(), 8U);
+  EXPECT_EQ(publisher.slot_size(), 4U);
+  EXPECT_GT(publisher.total_size(), 8U * 4U);
   std::vector<std::uint8_t> received;
   shm_transport::ShmSubscriber<> subscriber(*subscriber_node, "/shm_test/late",
     [&](auto bytes, auto metadata) {
@@ -179,6 +184,10 @@ TEST_F(RosTransport, ClosedPublisherRejectsFurtherWrites)
 {
   shm_transport::ShmPublisher<> publisher(*publisher_node, "/shm_test/closed");
   publisher.close();
+  EXPECT_FALSE(publisher.is_open());
+  EXPECT_TRUE(publisher.shm_name().empty());
+  EXPECT_EQ(publisher.slot_size(), 0U);
+  EXPECT_EQ(publisher.total_size(), 0U);
   EXPECT_THROW(publisher.publish(std::vector<std::uint8_t>{1}), std::logic_error);
 }
 

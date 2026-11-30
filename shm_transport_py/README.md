@@ -93,7 +93,9 @@ Invalid or overwritten snapshots increase `sub.rejected_count` and do not invoke
 the callback. Successful receptions increase `sub.received_count`.
 
 Publisher counters are `pub.published_count` and `pub.rejected_count`. Application
-callback exceptions propagate to the executor.
+callback exceptions propagate to the executor. Publisher allocation properties
+`is_open`, `shm_name`, `slot_count`, `slot_size`, and `total_size` support application
+diagnostics.
 
 ### Application metadata
 

@@ -42,6 +42,26 @@ class ShmPublisher:
     def publisher(self):
         return self._publisher
 
+    @property
+    def is_open(self):
+        return self._ring.is_open
+
+    @property
+    def shm_name(self):
+        return self._ring.name
+
+    @property
+    def slot_count(self):
+        return self._ring.options.slot_count
+
+    @property
+    def slot_size(self):
+        return self._ring.slot_size
+
+    @property
+    def total_size(self):
+        return self._ring.total_size
+
     def publish(self, data, metadata=None):
         """Write bytes, attach their descriptor, and publish metadata after the write."""
         with self._lock:

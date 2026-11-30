@@ -199,6 +199,11 @@ def test_application_metadata_and_payload_are_delivered_together():
             assert subscriber.received_count == 1
             assert subscriber.rejected_count == 0
             assert publisher.published_count == 1
+            assert publisher.is_open
+            assert publisher.shm_name == metadata.payload.shm_name
+            assert publisher.slot_count == 8
+            assert publisher.slot_size == 5
+            assert publisher.total_size > 8 * 5
             assert node.publisher.topic == '/sample/_shm'
             assert node.publisher.qos.durability == DurabilityPolicy.TRANSIENT_LOCAL
 
@@ -248,6 +253,10 @@ def test_application_callback_exceptions_propagate():
 def test_publisher_rejects_writes_after_close():
     publisher = ShmPublisher(FakeNode(), '/sample')
     publisher.close()
+    assert not publisher.is_open
+    assert publisher.shm_name == ''
+    assert publisher.slot_size == 0
+    assert publisher.total_size == 0
     with pytest.raises(RuntimeError, match='closed'):
         publisher.publish(b'data')
 

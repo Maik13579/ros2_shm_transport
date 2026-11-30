@@ -79,6 +79,12 @@ public:
     ring_.close();
   }
 
+  bool is_open() const {return ring_.is_open();}
+  std::string shm_name() const {return ring_.name();}
+  std::uint32_t slot_count() const {return ring_.slot_count();}
+  std::uint64_t slot_size() const {return ring_.slot_size();}
+  std::uint64_t total_size() const {return ring_.total_size();}
+
   std::string metadata_topic() const {return metadata_topic_;}
   rclcpp::PublisherBase::SharedPtr metadata_publisher() const
   {

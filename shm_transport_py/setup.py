@@ -29,5 +29,5 @@ setup(
     maintainer_email='maik.knof@gmx.de',
     description='Generic Python shared-memory ring buffers and ROS 2 metadata transport.',
     license='Apache-2.0',
-    tests_require=['pytest'],
+    extras_require={'test': ['pytest']},
 )

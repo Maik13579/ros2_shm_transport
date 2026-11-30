@@ -131,6 +131,8 @@ shm_transport::ShmSubscriber<> subscriber(
 
 Successful and rejected receptions are exposed through `received_count()` and
 `rejected_count()`. Publishers expose `published_count()` and `rejected_count()`.
+Publisher allocation details are available through `is_open()`, `shm_name()`,
+`slot_count()`, `slot_size()`, and `total_size()` for application diagnostics.
 Subscriber callbacks may call `close()`. Application callback exceptions propagate
 to the executor; stale SHM descriptors are dropped before callbacks are invoked.
 
