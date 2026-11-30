@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>shm_transport_tests</name>
+  <version>0.1.0</version>
+  <description>Process-level C++ and Python interoperability tests for shared-memory transport.</description>
+  <maintainer email="maik.knof@gmx.de">Maik Knof</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>shm_transport</test_depend>
+  <test_depend>shm_transport_py</test_depend>
+  <test_depend>shm_transport_interfaces</test_depend>
+  <test_depend>rclcpp</test_depend>
+  <test_depend>rclpy</test_depend>
+  <test_depend>rmw_fastrtps_cpp</test_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

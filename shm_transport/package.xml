@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>shm_transport</name>
+  <version>0.1.0</version>
+  <description>Generic C++ shared-memory ring buffers and ROS 2 metadata transport.</description>
+  <maintainer email="maik.knof@gmx.de">Maik Knof</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>shm_transport_interfaces</depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>rclcpp_lifecycle</test_depend>
+  <test_depend>rmw_fastrtps_cpp</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>
