@@ -13,10 +13,9 @@
 
 """Read-only mappings and validated, owned payload copies."""
 
-import fcntl
 import threading
 
-from shm_transport_py._mapping import file_lock, MappedRegion
+from shm_transport_py._mapping import MappedRegion
 from shm_transport_py.layout import HEADER, ShmFrameInvalid, SLOT
 
 
@@ -55,11 +54,15 @@ class ShmHandle:
             expected = layout.payload_base_offset + index * layout.slot_size
             if offset != expected:
                 raise ShmFrameInvalid('payload offset does not identify the advertised slot')
-            with file_lock(region.fd, fcntl.LOCK_SH):
-                slot = SLOT.unpack_from(region.mapping, HEADER.size + index * SLOT.size)
-                if slot[:2] != (sequence, size):
-                    raise ShmFrameInvalid('snapshot was overwritten or its write did not complete')
-                return bytes(region.mapping[offset:offset + size])
+            slot_offset = HEADER.size + index * SLOT.size
+            before = SLOT.unpack_from(region.mapping, slot_offset)
+            if before[0] != sequence or before[0] % 2:
+                raise ShmFrameInvalid('slot is being written or metadata is stale')
+            data = bytes(region.mapping[offset:offset + size])
+            after = SLOT.unpack_from(region.mapping, slot_offset)
+            if before[:2] != after[:2] or after[0] % 2 or after[1] != size:
+                raise ShmFrameInvalid('slot changed while payload was copied')
+            return data
 
     def close(self):
         """Close the cached mapping without unlinking the publisher's allocation."""

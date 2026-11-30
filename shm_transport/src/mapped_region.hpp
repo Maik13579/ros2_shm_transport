@@ -25,18 +25,6 @@ void validate_prefix(const std::string & prefix);
 SharedMemoryHeader make_layout(std::uint32_t slots, std::uint64_t capacity);
 void validate_layout(const SharedMemoryHeader & layout, std::uint64_t mapped_size);
 
-class FileLock
-{
-public:
-  FileLock(int fd, int operation);
-  ~FileLock();
-  FileLock(const FileLock &) = delete;
-  FileLock & operator=(const FileLock &) = delete;
-
-private:
-  int fd_;
-};
-
 struct MappedRegion
 {
   int fd{-1};

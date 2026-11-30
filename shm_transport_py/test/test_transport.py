@@ -272,3 +272,32 @@ def test_topic_and_qos_conventions():
     assert qos.depth == 3
     assert qos.reliability == ReliabilityPolicy.RELIABLE
     assert qos.durability == DurabilityPolicy.TRANSIENT_LOCAL
+
+
+def test_snapshot_changed_during_copy_is_rejected(monkeypatch):
+    import importlib
+
+    reader_module = importlib.import_module('shm_transport_py.shm_handle')
+    original_slot = reader_module.SLOT
+    with ShmRingBuffer() as writer, ShmHandle() as reader:
+        descriptor = writer.write(b'snapshot')
+        fd = os.open(shared_memory_path(descriptor.shm_name), os.O_RDWR)
+
+        class ChangedSlot:
+            size = original_slot.size
+            reads = 0
+
+            @classmethod
+            def unpack_from(cls, *args):
+                cls.reads += 1
+                if cls.reads == 2:
+                    sequence = (descriptor.sequence + 2).to_bytes(8, byteorder='little')
+                    os.pwrite(fd, sequence, HEADER.size)
+                return original_slot.unpack_from(*args)
+
+        monkeypatch.setattr(reader_module, 'SLOT', ChangedSlot)
+        try:
+            with pytest.raises(ShmFrameInvalid, match='slot changed'):
+                reader.copy_payload(descriptor)
+        finally:
+            os.close(fd)

@@ -46,9 +46,10 @@ Reliable metadata delivery cannot recover payloads that have already been
 replaced. Retained metadata supports late subscribers while its publisher and
 referenced allocation remain available.
 
-Payload writes and reads use process-shared advisory file locks. Each publication
-copies bytes into shared memory, and each successful reception copies them into
-application-owned storage. The package documentation describes locking, ownership,
+Each slot has an odd sequence during a write and an even sequence when complete.
+Readers check the sequence before and after copying and reject snapshots changed
+during the copy. Writers do not wait for readers. Each successful reception owns
+its copied storage. Package documentation describes snapshot validation, ownership,
 configuration, and error handling in detail.
 
 ## License and maintainer

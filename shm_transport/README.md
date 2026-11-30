@@ -144,8 +144,9 @@ to the executor; stale SHM descriptors are dropped before callbacks are invoked.
   `0600`. Resizing creates a new object and retires the old name.
 - Header and slot validation reject unsupported layouts, forged offsets, invalid
   dimensions, incomplete writes, and overwritten snapshots.
-- A process-shared file lock covers each payload write or copy. Readers share the
-  lock; writers acquire it exclusively. A writer can wait for active copies.
+- Writers mark a slot sequence odd, copy bytes, then publish an even sequence.
+  Readers check the slot sequence and size before and after copying; changed
+  snapshots are rejected. Writers do not wait for readers of any slot.
 - Ring and reader operations are protected against concurrent calls in one
   process. Each allocation has one writer owner. Create endpoints after `fork()`
   rather than sharing live writer or reader objects across a fork.

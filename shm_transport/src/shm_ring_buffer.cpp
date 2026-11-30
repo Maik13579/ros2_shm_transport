@@ -13,7 +13,6 @@
 
 #include "shm_transport/shm_ring_buffer.hpp"
 
-#include <sys/file.h>
 #include <algorithm>
 #include <cstring>
 #include <limits>
@@ -75,16 +74,15 @@ shm_transport_interfaces::msg::ShmPayload ShmRingBuffer::write(
     state.next_sequence = 2;
   }
   auto & region = *state.region;
-  detail::FileLock lock(region.fd, LOCK_EX);
   auto * bytes = static_cast<std::uint8_t *>(region.address);
   const auto slot_offset = sizeof(SharedMemoryHeader) + state.next_slot * sizeof(SlotHeader);
   const auto payload_offset = region.layout.payload_base_offset + state.next_slot *
     region.layout.slot_size;
-  SlotHeader header{state.next_sequence | 1U, size, 0, 0};
-  std::memcpy(bytes + slot_offset, &header, sizeof(header));
+  auto * header = reinterpret_cast<SlotHeader *>(bytes + slot_offset);
+  __atomic_store_n(&header->sequence, state.next_sequence | 1U, __ATOMIC_RELEASE);
   if (size != 0U) {std::memcpy(bytes + payload_offset, data, size);}
-  header.sequence = state.next_sequence;
-  std::memcpy(bytes + slot_offset, &header, sizeof(header));
+  header->payload_size = size;
+  __atomic_store_n(&header->sequence, state.next_sequence, __ATOMIC_RELEASE);
 
   shm_transport_interfaces::msg::ShmPayload descriptor;
   descriptor.shm_name = region.name;

@@ -14,7 +14,6 @@
 #include "mapped_region.hpp"
 
 #include <fcntl.h>
-#include <sys/file.h>
 #include <sys/mman.h>
 #include <sys/random.h>
 #include <sys/stat.h>
@@ -124,21 +123,6 @@ void validate_layout(const SharedMemoryHeader & layout, std::uint64_t mapped_siz
   }
 }
 
-FileLock::FileLock(int fd, int operation)
-: fd_(fd)
-{
-  while (::flock(fd_, operation) != 0) {
-    if (errno != EINTR) {
-      throw std::system_error(errno, std::generic_category(), "flock");
-    }
-  }
-}
-
-FileLock::~FileLock()
-{
-  while (::flock(fd_, LOCK_UN) != 0 && errno == EINTR) {}
-}
-
 MappedRegion::~MappedRegion()
 {
   if (owner && !name.empty()) {::shm_unlink(name.c_str());}
@@ -162,7 +146,6 @@ std::unique_ptr<MappedRegion> MappedRegion::create(
   }
   if (region->fd < 0) {throw std::runtime_error("could not allocate a unique shared-memory name");}
   region->owner = true;
-  FileLock lock(region->fd, LOCK_EX);
   if (::ftruncate(region->fd, static_cast<off_t>(region->layout.total_size)) != 0) {
     throw std::system_error(errno, std::generic_category(), "ftruncate " + region->name);
   }
@@ -186,7 +169,6 @@ std::unique_ptr<MappedRegion> MappedRegion::open(const std::string & name)
   if (region->fd < 0) {
     throw ShmFrameInvalid("cannot open shared-memory object " + name + ": " + std::strerror(errno));
   }
-  FileLock lock(region->fd, LOCK_SH);
   struct stat info {};
   if (::fstat(region->fd, &info) != 0) {
     throw std::system_error(errno, std::generic_category(), "fstat " + name);

@@ -11,26 +11,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""POSIX shared-memory mappings and process-shared file locks."""
+"""POSIX shared-memory allocation and read-only mappings."""
 
-from contextlib import contextmanager
-import fcntl
 import mmap
 import os
 import re
 import secrets
 
 from shm_transport_py.layout import HEADER, ShmFrameInvalid, read_layout
-
-
-@contextmanager
-def file_lock(fd, operation):
-    """Hold an advisory lock for the complete payload read or write."""
-    fcntl.flock(fd, operation)
-    try:
-        yield
-    finally:
-        fcntl.flock(fd, fcntl.LOCK_UN)
 
 
 def validate_prefix(prefix):
@@ -74,10 +62,9 @@ class MappedRegion:
                 raise RuntimeError('could not allocate a unique shared-memory name')
             region.owner = True
             region.layout = layout
-            with file_lock(region.fd, fcntl.LOCK_EX):
-                os.ftruncate(region.fd, layout.total_size)
-                region.mapping = mmap.mmap(region.fd, layout.total_size, access=mmap.ACCESS_WRITE)
-                region.mapping[:len(layout.pack())] = layout.pack()
+            os.ftruncate(region.fd, layout.total_size)
+            region.mapping = mmap.mmap(region.fd, layout.total_size, access=mmap.ACCESS_WRITE)
+            region.mapping[:len(layout.pack())] = layout.pack()
             return region
         except BaseException:
             region.close()
@@ -85,7 +72,7 @@ class MappedRegion:
 
     @classmethod
     def open(cls, name):
-        """Open a read-only mapping and validate its header under a shared lock."""
+        """Open a read-only mapping and validate its immutable allocation header."""
         region = cls()
         region.name = name
         try:
@@ -94,12 +81,11 @@ class MappedRegion:
             except OSError as error:
                 raise ShmFrameInvalid(
                     f'cannot open shared-memory object {name}: {error}') from error
-            with file_lock(region.fd, fcntl.LOCK_SH):
-                size = os.fstat(region.fd).st_size
-                if size < HEADER.size:
-                    raise ShmFrameInvalid('shared-memory object is smaller than its header')
-                region.mapping = mmap.mmap(region.fd, size, access=mmap.ACCESS_READ)
-                region.layout = read_layout(region.mapping)
+            size = os.fstat(region.fd).st_size
+            if size < HEADER.size:
+                raise ShmFrameInvalid('shared-memory object is smaller than its header')
+            region.mapping = mmap.mmap(region.fd, size, access=mmap.ACCESS_READ)
+            region.layout = read_layout(region.mapping)
             return region
         except BaseException:
             region.close()

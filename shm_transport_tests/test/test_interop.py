@@ -265,3 +265,68 @@ def test_python_writes_and_cpp_copies_concurrently():
         assert not thread.is_alive(), 'Writer did not finish'
         assert accepted > 0, 'No snapshot was accepted during concurrent publication'
         assert peer.read(latest[0]) == bytes([199]) * 65536
+
+
+@pytest.mark.parametrize('backend', ['cpp', 'python'])
+def test_writer_progresses_while_a_reader_is_paused(backend, monkeypatch):
+    import importlib
+    from contextlib import ExitStack
+
+    reader_module = importlib.import_module('shm_transport_py.shm_handle')
+    original_slot = reader_module.SLOT
+    entered = threading.Event()
+    resume = threading.Event()
+    published = threading.Event()
+    copied, descriptors, errors = [], [], []
+
+    class PausingSlot:
+        size = original_slot.size
+
+        @staticmethod
+        def unpack_from(*args):
+            snapshot = original_slot.unpack_from(*args)
+            if not entered.is_set():
+                entered.set()
+                if not resume.wait(timeout=10):
+                    raise RuntimeError('Reader was not resumed')
+            return snapshot
+
+    with ExitStack() as stack:
+        writer = stack.enter_context(Peer('writer') if backend == 'cpp' else ShmRingBuffer(
+            RingBufferOptions(slot_count=3, slot_size_bytes=5)))
+        reader = stack.enter_context(ShmHandle())
+        first = writer.write(b'first')
+        assert reader.copy_payload(first) == b'first'
+        monkeypatch.setattr(reader_module, 'SLOT', PausingSlot)
+
+        def copy_snapshot():
+            try:
+                copied.append(reader.copy_payload(first))
+            except Exception as error:
+                errors.append(error)
+
+        def publish_next():
+            try:
+                descriptors.append(writer.write(b'other'))
+            except Exception as error:
+                errors.append(error)
+            finally:
+                published.set()
+
+        copy_thread = threading.Thread(target=copy_snapshot)
+        write_thread = threading.Thread(target=publish_next)
+        copy_thread.start()
+        try:
+            assert entered.wait(timeout=3), 'Reader did not reach its snapshot check'
+            write_thread.start()
+            progressed = published.wait(timeout=2)
+        finally:
+            resume.set()
+            copy_thread.join(timeout=5)
+            if write_thread.ident is not None:
+                write_thread.join(timeout=5)
+        assert not copy_thread.is_alive() and not write_thread.is_alive()
+        assert not errors, errors
+        assert progressed, 'Writer waited for a reader of another slot'
+        assert copied == [b'first']
+        assert reader.copy_payload(descriptors[0]) == b'other'

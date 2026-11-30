@@ -13,8 +13,6 @@
 
 #include "shm_transport/shm_handle.hpp"
 
-#include <sys/file.h>
-#include <cstring>
 #include <mutex>
 #include "mapped_region.hpp"
 
@@ -52,17 +50,24 @@ std::vector<std::uint8_t> ShmHandle::copy_payload(
     throw ShmFrameInvalid("payload offset does not identify the advertised slot");
   }
 
-  detail::FileLock lock(region.fd, LOCK_SH);
   const auto * bytes = static_cast<const std::uint8_t *>(region.address);
-  SlotHeader slot{};
-  std::memcpy(&slot,
-      bytes + sizeof(SharedMemoryHeader) + descriptor.slot_index * sizeof(SlotHeader),
-      sizeof(slot));
-  if (slot.sequence != descriptor.sequence || slot.payload_size != descriptor.payload_size) {
-    throw ShmFrameInvalid("snapshot was overwritten or its write did not complete");
+  const auto & slot = *reinterpret_cast<const SlotHeader *>(
+    bytes + sizeof(SharedMemoryHeader) + descriptor.slot_index * sizeof(SlotHeader));
+  const auto before_sequence = __atomic_load_n(&slot.sequence, __ATOMIC_ACQUIRE);
+  const auto before_size = __atomic_load_n(&slot.payload_size, __ATOMIC_ACQUIRE);
+  if (before_sequence != descriptor.sequence || (before_sequence % 2U) != 0U) {
+    throw ShmFrameInvalid("slot is being written or metadata is stale");
   }
-  // The shared file lock excludes writers for the full copy in both languages.
-  return {bytes + expected_offset, bytes + expected_offset + descriptor.payload_size};
+  std::vector<std::uint8_t> payload(
+    bytes + expected_offset, bytes + expected_offset + descriptor.payload_size);
+  const auto after_sequence = __atomic_load_n(&slot.sequence, __ATOMIC_ACQUIRE);
+  const auto after_size = __atomic_load_n(&slot.payload_size, __ATOMIC_ACQUIRE);
+  if (before_sequence != after_sequence || (after_sequence % 2U) != 0U ||
+    before_size != after_size || after_size != descriptor.payload_size)
+  {
+    throw ShmFrameInvalid("slot changed while payload was copied");
+  }
+  return payload;
 }
 
 void ShmHandle::close()

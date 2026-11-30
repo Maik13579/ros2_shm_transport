@@ -1,7 +1,7 @@
 # shm_transport_py
 
 Python shared-memory payload transport for ROS 2. The package uses the same
-little-endian wire format and locking protocol as the C++ library. Payloads accept
+little-endian wire format and sequence-check protocol as the C++ library. Payloads accept
 contiguous Python buffer-protocol objects, including `bytes`, `bytearray`,
 `memoryview`, and `array.array`.
 
@@ -144,9 +144,10 @@ Slots provide finite snapshot retention. Reliable metadata does not preserve an
 already overwritten slot. Retained descriptors also require the publisher's
 allocation to remain available.
 
-Process-shared file locks serialize writes against payload copies, while allowing
-readers to copy concurrently. A writer may wait for an active copy. No SHM-backed
-view is returned to application callbacks.
+Writers mark slot sequences odd while writing and even when complete. Readers
+check the sequence and size before and after copying and reject changed snapshots.
+Writers do not wait for readers. No SHM-backed view is returned to application
+callbacks.
 
 Use context managers or call `close()` explicitly before destroying the owning
 node. Ring `close()` permits later writes to create a fresh allocation. Closing a

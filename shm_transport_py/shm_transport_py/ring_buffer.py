@@ -14,11 +14,10 @@
 """Configurable, single-owner shared-memory payload ring."""
 
 from dataclasses import dataclass
-import fcntl
 import threading
 
 from shm_transport_interfaces.msg import ShmPayload
-from shm_transport_py._mapping import file_lock, MappedRegion, validate_prefix
+from shm_transport_py._mapping import MappedRegion, validate_prefix
 from shm_transport_py.layout import HEADER, make_layout, SLOT
 
 
@@ -94,10 +93,9 @@ class ShmRingBuffer:
             slot_offset = HEADER.size + self._next_slot * SLOT.size
             payload_offset = (region.layout.payload_base_offset +
                               self._next_slot * region.layout.slot_size)
-            with file_lock(region.fd, fcntl.LOCK_EX):
-                SLOT.pack_into(region.mapping, slot_offset, self._next_sequence | 1, size, 0, 0)
-                region.mapping[payload_offset:payload_offset + size] = view
-                SLOT.pack_into(region.mapping, slot_offset, self._next_sequence, size, 0, 0)
+            SLOT.pack_into(region.mapping, slot_offset, self._next_sequence | 1, size, 0, 0)
+            region.mapping[payload_offset:payload_offset + size] = view
+            SLOT.pack_into(region.mapping, slot_offset, self._next_sequence, size, 0, 0)
             descriptor = ShmPayload(shm_name=region.name, slot_index=self._next_slot,
                                     sequence=self._next_sequence, payload_offset=payload_offset,
                                     payload_size=size)
