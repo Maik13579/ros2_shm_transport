@@ -13,6 +13,7 @@
 
 """Generic shared-memory transport for ROS 2 payloads."""
 
+from shm_transport_py.inspection import AllocationInfo, inspect_allocation
 from shm_transport_py.layout import ShmFrameInvalid
 from shm_transport_py.metadata import make_metadata_qos, resolve_metadata_topic
 from shm_transport_py.publisher import ShmPublisher
@@ -20,5 +21,6 @@ from shm_transport_py.ring_buffer import RingBufferOptions, ShmRingBuffer
 from shm_transport_py.shm_handle import ShmHandle
 from shm_transport_py.subscriber import ShmSubscriber
 
-__all__ = ['RingBufferOptions', 'ShmFrameInvalid', 'ShmHandle', 'ShmPublisher',
-           'ShmRingBuffer', 'ShmSubscriber', 'make_metadata_qos', 'resolve_metadata_topic']
+__all__ = ['AllocationInfo', 'inspect_allocation', 'RingBufferOptions', 'ShmFrameInvalid',
+           'ShmHandle', 'ShmPublisher', 'ShmRingBuffer', 'ShmSubscriber',
+           'make_metadata_qos', 'resolve_metadata_topic']

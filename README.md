@@ -12,6 +12,7 @@ C++ and Python applications use the same wire format.
 | `shm_transport_interfaces` | Payload descriptors and optional diagnostics | [Interfaces](shm_transport_interfaces/README.md) |
 | `shm_transport` | C++ ring writer, reader, and ROS metadata endpoints | [C++ API](shm_transport/README.md) |
 | `shm_transport_py` | Python ring writer, reader, and ROS metadata endpoints | [Python API](shm_transport_py/README.md) |
+| `shm_transport_cli` | Topic discovery, inspection, diagnostics, and snapshot export | [CLI](shm_transport_cli/README.md) |
 | `shm_transport_tests` | C++/Python process and ROS interoperability tests | [Integration tests](shm_transport_tests/README.md) |
 
 ## Data flow

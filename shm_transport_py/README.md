@@ -42,6 +42,17 @@ With resizing enabled, an oversized payload creates a new allocation with a new
 name. Readers follow the new descriptor rather than reusing a mapping for a
 different object.
 
+## Inspecting an allocation
+
+```python
+from shm_transport_py import inspect_allocation
+
+info = inspect_allocation(descriptor.shm_name)
+print(info.protocol_version, info.slot_count, info.slot_size_bytes, info.total_size_bytes)
+```
+
+`inspect_allocation()` validates the immutable allocation header through a read-only mapping, then closes it. It returns a frozen `AllocationInfo` containing the name, protocol version, slot count, slot capacity, and total allocated bytes. It does not copy payloads, validate slot sequences, or unlink allocations. An unavailable or invalid allocation raises `ShmFrameInvalid`.
+
 ## ROS publisher and subscriber
 
 A publisher using the generic descriptor type:

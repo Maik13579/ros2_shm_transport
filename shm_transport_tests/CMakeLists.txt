@@ -14,6 +14,12 @@ if(BUILD_TESTING)
         "RMW_IMPLEMENTATION=rmw_fastrtps_cpp"
         "ROS_DOMAIN_ID=224"
   )
+  ament_add_pytest_test(test_cli test/test_cli.py TIMEOUT 180
+    ENV "SHM_TRANSPORT_TEST_PEER=$<TARGET_FILE:shm_transport_test_peer>"
+        "ROS_LOG_DIR=${CMAKE_CURRENT_BINARY_DIR}/cli_ros_logs"
+        "RMW_IMPLEMENTATION=rmw_fastrtps_cpp"
+        "ROS_DOMAIN_ID=229"
+  )
 endif()
 
 install(FILES README.md DESTINATION share/${PROJECT_NAME})

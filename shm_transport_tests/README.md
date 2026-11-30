@@ -39,3 +39,7 @@ when the descriptor cannot be accepted. A single `-` represents an empty payload
 
 The Python fixture manages peer lifetime and keeps each exchange associated with
 its descriptor. ROS modes use normal metadata publishers and subscriptions.
+
+## CLI integration
+
+The CLI coverage invokes the installed `ros2 shm_topic` command in separate processes. C++ and Python producers supply real descriptors and allocations. Scenarios cover hidden-topic discovery, custom metadata, retained and volatile delivery, mixed publisher QoS, payload export, stale and unavailable snapshots, measured rates, bounded discovery failures, and interruption cleanup.
