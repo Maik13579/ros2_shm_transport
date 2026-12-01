@@ -29,6 +29,8 @@ ros2 shm_topic dump /map --output ./map_snapshot
 
 Both `/map` and `/map/_shm` select the metadata topic `/map/_shm`. An explicitly remapped metadata topic can also be selected by its actual name. `list` prints actual metadata topic names. A `/_shm` topic whose interface cannot be loaded is marked unverified; the suffix alone does not prove its type is supported.
 
+Topic arguments support shell tab completion using ROS 2 discovery. Suggestions include SHM base names, actual metadata topic names, and remapped metadata topics, including hidden topics.
+
 Use `--type package/msg/Metadata` when a topic has several supported message types. Unsupported types and missing interfaces produce actionable errors. Discovery uses the current ROS environment and includes hidden metadata topics automatically.
 
 ## Echo and field selection

@@ -20,6 +20,7 @@ import sys
 from ros2cli.command import CommandExtension
 
 from shm_transport_cli import operations
+from shm_transport_cli.completion import ShmTopicNameCompleter
 
 
 def positive_seconds(value):
@@ -37,7 +38,8 @@ def positive_int(value):
 
 
 def add_observation_arguments(parser):
-    parser.add_argument('topic', help='Base topic or actual metadata topic')
+    topic = parser.add_argument('topic', help='Base topic or actual metadata topic')
+    topic.completer = ShmTopicNameCompleter()
     parser.add_argument('--type', help='Explicit metadata message type')
     parser.add_argument('--timeout', type=positive_seconds, default=5.0,
                         help='Discovery/usable-observation idle timeout in seconds (default: 5)')
